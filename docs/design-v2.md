@@ -1,10 +1,10 @@
-# Money Flow: UI/UX Design Document
+# FyiTrack: UI/UX Design Document
 
 Redesign for web and mobile app · Version 2.0
 
 ## 1. Why this redesign
 
-Money Flow works, but it still reads like a tool. The canvas is a strong idea, while the UI around it (heavy palette cards, a long edit form, a five-line chart, eleven equal summary tiles) is dense and utilitarian. Version 2 turns it into a premium personal finance product: calm, confident, dark by default, number-first and tactile, in the spirit of CRED.
+FyiTrack works, but it still reads like a tool. The canvas is a strong idea, while the UI around it (heavy palette cards, a long edit form, a five-line chart, eleven equal summary tiles) is dense and utilitarian. Version 2 turns it into a premium personal finance product: calm, confident, dark by default, number-first and tactile, in the spirit of CRED.
 
 **Goals**
 

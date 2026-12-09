@@ -1,0 +1,17 @@
+{
+  "name": "FYITrack",
+  "short_name": "FYITrack",
+  "description": "Map how your money moves and see your net worth years ahead.",
+  "start_url": "./FyiTrack.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0A0A0D",
+  "theme_color": "#0A0A0D",
+  "categories": ["finance", "productivity"],
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
