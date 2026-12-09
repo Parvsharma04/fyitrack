@@ -30,6 +30,8 @@ export function build({ minify = true } = {}) {
   mkdirSync(out, { recursive: true });
   cpSync(join(root, 'public'), out, { recursive: true });
   writeFileSync(join(out, 'FyiTrack.html'), html);
+  // GitHub Pages and other static hosts expect an index.html at the site root.
+  writeFileSync(join(out, 'index.html'), html);
   // Offline cache version follows the build so installed apps pick up updates.
   const sw = read('public/sw.js').replace('__BUILD__', Date.now().toString(36));
   writeFileSync(join(out, 'sw.js'), sw);

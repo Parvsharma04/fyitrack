@@ -24,6 +24,26 @@ npm run build      # writes dist/ (single FyiTrack.html + PWA files, 90 KB budge
 
 Open `dist/FyiTrack.html` directly in a browser, or deploy the `dist/` folder to any static host. Requires Node 20+.
 
+## GitHub Pages and releases
+
+The repository includes two GitHub Actions workflows:
+
+- **Deploy to GitHub Pages** runs on every push to `main` and publishes `dist/`.
+- **Create release** runs when a `v*` tag is pushed and attaches a distributable ZIP.
+
+Before the first deployment, open **Settings > Pages** in GitHub and set **Source** to **GitHub Actions**.
+
+```bash
+# Deploy the latest main branch
+git push origin main
+
+# Create and publish a downloadable release
+git tag v3.0.0
+git push origin v3.0.0
+```
+
+GitHub Pages will use the generated `index.html`. The release workflow creates `FyiTrack-v3.0.0.zip` and a SHA-256 checksum.
+
 ## Project structure
 
 ```

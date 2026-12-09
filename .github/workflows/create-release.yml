@@ -1,0 +1,57 @@
+name: Create release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag (for example v3.0.0)
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm test
+
+      - name: Package release
+        env:
+          TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+        run: |
+          if [ -z "$TAG" ] || [ "$TAG" = "main" ]; then
+            echo "A v* tag is required."
+            exit 1
+          fi
+          if [[ "$TAG" != v* ]]; then
+            echo "The release tag must start with v."
+            exit 1
+          fi
+          cd dist
+          zip -q -r "../FyiTrack-${TAG}.zip" .
+          cd ..
+          sha256sum "FyiTrack-${TAG}.zip" > "FyiTrack-${TAG}.zip.sha256"
+
+      - name: Publish assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+        run: |
+          ASSET="FyiTrack-${TAG}.zip"
+          CHECKSUM="FyiTrack-${TAG}.zip.sha256"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$ASSET" "$CHECKSUM" --clobber
+          else
+            gh release create "$TAG" "$ASSET" "$CHECKSUM" --generate-notes
+          fi
