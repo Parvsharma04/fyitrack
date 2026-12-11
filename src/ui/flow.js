@@ -7,47 +7,82 @@ const freqText = (n) => FREQ_WORD[n] || 'Every ' + n + ' months';
 const freqPhrase = (n) => n === 1 ? 'every month' : n === 12 ? 'every year' : 'every ' + n + ' months';
 
 const ZONE_ICON = { income: 'income', spend: 'spend', debt: 'debt', assets: 'asset' };
-const ADD_LABEL = { income: 'Add your first income', spend: 'Add your first spend', debt: 'Add a loan or card', assets: 'Add savings or an investment' };
+const ADD_LABEL = {
+  income: 'Add your first income',
+  spend: 'Add your first spend',
+  debt: 'Add a loan or card',
+  assets: 'Add savings, an investment or PF'
+};
 
-function zoneCard(z) {
-  const meta = ZONES[z];
-  const groups = z === 'assets'
-    ? '<div class="sub micro" data-sub="asset" hidden>Savings</div><div class="rows" data-group="asset"></div>' +
-      '<div class="sub micro" data-sub="invest" hidden>Investments</div><div class="rows" data-group="invest"></div>'
+/** One zone card: header with total and add button, then the item rows for its types. */
+function zoneCard(zone) {
+  const meta = ZONES[zone];
+  const groups = zone === 'assets'
+    ? '<div class="sub micro" data-sub="asset" hidden>Savings</div>' +
+      '<div class="rows" data-group="asset"></div>' +
+      '<div class="sub micro" data-sub="invest" hidden>Investments</div>' +
+      '<div class="rows" data-group="invest"></div>'
     : '<div class="rows" data-group="' + meta.types[0] + '"></div>';
-  return '<section class="card" data-zone="' + z + '" id="z-' + z + '" aria-label="' + meta.label + '">' +
-    '<div class="card-h"><span class="zone-chip">' + ico(ZONE_ICON[z]) + '</span>' +
-    '<div class="grow"><div class="micro">' + meta.label + '</div><div class="tot num"><span data-tot></span> <span class="cap">/mo</span></div></div>' +
-    '<button type="button" class="icon-btn" data-add="' + z + '" aria-label="Add to ' + meta.label + '">' + ico('plus') + '</button></div>' +
+  return '<section class="card" data-zone="' + zone + '" id="z-' + zone + '" aria-label="' + meta.label + '">' +
+    '<div class="card-h">' +
+      '<span class="zone-chip">' + ico(ZONE_ICON[zone]) + '</span>' +
+      '<div class="grow">' +
+        '<div class="micro">' + meta.label + '</div>' +
+        '<div class="tot num"><span data-tot></span> <span class="cap">/mo</span></div>' +
+      '</div>' +
+      '<button type="button" class="icon-btn" data-add="' + zone + '" aria-label="Add to ' + meta.label + '">' + ico('plus') + '</button>' +
+    '</div>' +
     groups +
-    '<button type="button" class="add-empty" data-add="' + z + '" data-empty hidden>' + ico('plus') + '<span>' + ADD_LABEL[z] + '</span></button></section>';
+    '<button type="button" class="add-empty" data-add="' + zone + '" data-empty hidden>' +
+      ico('plus') + '<span>' + ADD_LABEL[zone] + '</span>' +
+    '</button>' +
+  '</section>';
 }
 
-const CONN = '<svg class="conn" viewBox="0 0 24 40" aria-hidden="true"><path class="base" d="M12 0V40"/><path class="dots" d="M12 0V40"/></svg>';
+/** Connector SVG between columns; `color` is a CSS value used for the --c custom property. */
+const connector = (color) =>
+  '<svg class="conn" style="--c:' + color + '" viewBox="0 0 24 40" aria-hidden="true">' +
+  '<path class="base" d="M12 0V40"/><path class="dots" d="M12 0V40"/></svg>';
+
+const walletCard =
+  '<section class="card wallet" id="wallet" aria-label="Wallet">' +
+    '<div class="micro">Wallet</div>' +
+    '<button type="button" class="cash num" data-cash aria-label="Cash in wallet today. Tap to edit"></button>' +
+    '<div class="left"><span class="cap">Left over each month</span><b class="num" data-left></b></div>' +
+    '<div class="buf">' +
+      '<div><div class="sec">Buffer</div><div class="cap">For miscellaneous spends <span class="num" data-buf></span></div></div>' +
+      '<div class="step">' +
+        '<button type="button" data-buf-step="-500" aria-label="Decrease buffer by 500">−</button>' +
+        '<button type="button" data-buf-step="500" aria-label="Increase buffer by 500">+</button>' +
+      '</div>' +
+    '</div>' +
+    '<div class="spare">' + ico('flow') + '<span data-spare></span></div>' +
+  '</section>';
 
 function buildFlow() {
+  // Desktop grid: income → debt and spends → wallet → assets and savings.
   $('#v-flow').innerHTML =
-    '<div class="flow" id="flow"><svg id="links" aria-hidden="true"></svg>' +
-    '<div class="col c1">' + zoneCard('income') + '</div>' + CONN.replace('class="conn"', 'class="conn" style="--c:var(--mint)"') +
-    '<div class="col c2"><section class="card wallet" id="wallet" aria-label="Wallet">' +
-      '<div class="micro">Wallet</div>' +
-      '<button type="button" class="cash num" data-cash aria-label="Cash in wallet today. Tap to edit"></button>' +
-      '<div class="left"><span class="cap">Left over each month</span><b class="num" data-left></b></div>' +
-      '<div class="buf"><div><div class="sec">Buffer</div><div class="cap">For miscellaneous spends <span class="num" data-buf></span></div></div>' +
-      '<div class="step"><button type="button" data-buf-step="-500" aria-label="Decrease buffer by 500">−</button><button type="button" data-buf-step="500" aria-label="Increase buffer by 500">+</button></div></div>' +
-      '<div class="spare">' + ico('flow') + '<span data-spare></span></div></section></div>' +
-    CONN.replace('class="conn"', 'class="conn" style="--c:var(--tx2)"') +
-    '<div class="col c3">' + zoneCard('spend') + zoneCard('debt') + zoneCard('assets') + '</div></div>';
+    '<div class="flow" id="flow">' +
+      '<svg id="links" aria-hidden="true"></svg>' +
+      '<div class="col c1">' + zoneCard('income') + '</div>' +
+      connector('var(--mint)') +
+      '<div class="col c2">' + zoneCard('debt') + zoneCard('spend') + '</div>' +
+      connector('var(--tx2)') +
+      '<div class="col c3">' + walletCard + '</div>' +
+      connector('var(--sky)') +
+      '<div class="col c4">' + zoneCard('assets') + '</div>' +
+    '</div>';
 
   const links = $('#links');
-  const mk = (c) => '<g style="--c:' + c + '"><path class="base"/><path class="dots"/></g>';
-  links.innerHTML = mk('var(--mint)') + mk('var(--coral)') + mk('var(--amber)') + mk('var(--sky)');
+  const linkGroup = (color) => '<g style="--c:' + color + '"><path class="base"/><path class="dots"/></g>';
+  // Order matches the routes in layoutLinks: income→debt, income→spends, income→wallet, wallet→assets.
+  links.innerHTML = linkGroup('var(--amber)') + linkGroup('var(--coral)') + linkGroup('var(--mint)') + linkGroup('var(--sky)');
   FLOW.links = $$('g', links);
 
   const layout = frameOnce(layoutLinks);
-  const ro = new ResizeObserver(layout);
-  ro.observe($('#flow'));
-  $$('#flow .card').forEach((c) => ro.observe(c));
+  const resizeObserver = new ResizeObserver(layout);
+  resizeObserver.observe($('#flow'));
+  $$('#flow .card').forEach((card) => resizeObserver.observe(card));
   matchMedia('(min-width: 960px)').addEventListener('change', layout);
   bindFlow();
 }
@@ -55,25 +90,64 @@ function buildFlow() {
 function rowCaption(it) {
   if (it.type === 'income') {
     const b = it.bonus > 0 ? ' · +' + money(it.bonus) + ' bonus' + (it.bevery !== it.every ? ' every ' + it.bevery + ' mo' : '') : '';
-    return freqText(it.every) + b;
+    const pay = pfParts(it);
+    const pf = pay ? (hasPfAccount(S) ? ' · PF ' + money(pay.employee + pay.epf + pay.eps) + ' to Assets' : ' · add a PF account') : '';
+    return freqText(it.every) + b + pf;
   }
   if (it.type === 'spend') return freqText(it.every);
-  if (it.type === 'asset') return 'Worth today · ' + it.rate + '% a year' + (it.sweep ? ' · takes spare cash' : '');
-  if (it.type === 'invest') return freqText(it.every) + ' · ' + it.rate + '% a year' + (it.balance > 0 ? ' · ' + money(it.balance) + ' in' : '');
+  if (it.type === 'asset' && it.pf) {
+    const flows = pfFlows(S);
+    const pension = flows.toEps > 0 ? ' · pension +' + money(flows.toEps) : '';
+    const at = pfAt(it);
+    const detail = at ? ' · EPF ' + money(at.own + at.er) + ' · Pension ' + money(at.eps) : '';
+    return 'Passbook · ' + it.rate + '% a year · +' + money(flows.toEpf) + '/mo' + pension + detail;
+  }
+  if (it.type === 'asset') return (S.ui.horizon ? 'Worth ' + horizonLabel(S.ui.horizon).toLowerCase() : 'Worth today') + ' · ' + it.rate + '% a year' + (it.sweep ? ' · takes spare cash' : '');
+  if (it.type === 'invest') {
+    const bal = balAt(it);
+    const inBalance = bal > 0 ? ' · ' + money(bal) + (S.ui.horizon ? ' ' + horizonLabel(S.ui.horizon).toLowerCase() : ' in') : '';
+    return freqText(it.every) + ' · ' + it.rate + '% a year' + inBalance;
+  }
   if (it.balance <= 0.5) return 'Paid off';
   const p = SIM && SIM.payoff[it.id];
-  return money(it.balance) + ' left · ' + (p === undefined ? it.rate + '% a year' : 'Paid off ' + monthLabel(p));
+  const left = balAt(it);
+  if (S.ui.horizon && left <= 0.5) return 'Paid off ' + (p === undefined ? '' : monthLabel(p));
+  return money(left) + ' left' + (S.ui.horizon ? ' ' + horizonLabel(S.ui.horizon).toLowerCase() : '') + ' · ' + (p === undefined ? it.rate + '% a year' : 'Paid off ' + monthLabel(p));
+}
+
+const pfTotal = (it) => it.balance + it.erBalance + it.epsBalance;
+
+/** Projected balance of an item at the chosen horizon; falls back to today's when no projection exists. */
+function balAt(it) {
+  const hz = S.ui.horizon, series = SIM && SIM.bal[it.id];
+  return series && series[hz] !== undefined ? series[hz] : it.balance;
+}
+
+/** Projected PF split {own, er, eps} at the horizon, or null when unavailable. */
+function pfAt(it) {
+  const hz = S.ui.horizon, t = SIM && SIM.pf[it.id];
+  return t && t.own[hz] !== undefined ? { own: t.own[hz], er: t.er[hz], eps: t.eps[hz] } : null;
 }
 
 function rowAmount(it) {
-  return money(it.type === 'asset' ? it.balance : it.amount);
+  if (it.type === 'asset' && it.pf) {
+    const at = pfAt(it);
+    return money(at ? at.own + at.er + at.eps : pfTotal(it));
+  }
+  return money(it.type === 'asset' ? balAt(it) : it.amount);
 }
 
 function makeRow(it) {
-  const rw = node('<div class="rw" data-id="' + esc(it.id) + '"><button type="button" class="del" tabindex="-1" aria-label="Delete">' + ico('trash') + '</button>' +
-    '<div class="row" role="button" tabindex="0" data-type="' + it.type + '"><span class="chipi">' + ico(it.type) + '</span>' +
-    '<span class="rt"><b class="nm ell"></b><span class="cap ell"></span></span><span class="amt num"></span>' +
-    '<button type="button" class="handle" aria-label="Reorder" tabindex="-1">' + ico('grip') + '</button></div></div>');
+  const rw = node(
+    '<div class="rw" data-id="' + esc(it.id) + '">' +
+      '<button type="button" class="del" tabindex="-1" aria-label="Delete">' + ico('trash') + '</button>' +
+      '<div class="row" role="button" tabindex="0" data-type="' + it.type + '">' +
+        '<span class="chipi">' + ico(it.type) + '</span>' +
+        '<span class="rt"><b class="nm ell"></b><span class="cap ell"></span></span>' +
+        '<span class="amt num"></span>' +
+        '<button type="button" class="handle" aria-label="Reorder" tabindex="-1">' + ico('grip') + '</button>' +
+      '</div>' +
+    '</div>');
   rw._nm = rw.querySelector('.nm'); rw._cap = rw.querySelector('.cap'); rw._amt = rw.querySelector('.amt');
   if (FLOW.booted) rw.classList.add('enter');
   return rw;
@@ -106,7 +180,7 @@ function renderFlow(m, instant) {
       if (sub) sub.hidden = !list.length;
     }
     $('[data-empty]', card).hidden = count > 0;
-    const tot = z === 'income' ? m.inc : z === 'spend' ? m.spend : z === 'debt' ? m.debt : m.invest + m.save;
+    const tot = z === 'income' ? m.inc : z === 'spend' ? m.spend : z === 'debt' ? m.debt : m.invest + m.save + m.pfEmployer;
     setText($('[data-tot]', card), money(tot));
   }
   const w = $('#wallet');
@@ -116,8 +190,19 @@ function renderFlow(m, instant) {
   left.className = 'num ' + (m.left < 0 ? 'neg' : 'pos');
   setText($('[data-buf]', w), money(S.wallet.buffer));
   const sweepers = S.items.filter((x) => x.type === 'asset' && x.sweep);
-  setText($('[data-spare]', w), sweepers.length ? 'Spare cash moves to ' + sweepers.map((x) => x.name || 'Savings').join(', ') : 'Spare cash stays in wallet');
-  FLOW.share = { income: 1, spend: m.spend, debt: m.debt, assets: m.invest + m.save, total: Math.max(m.inc, m.spend + m.debt + m.invest + m.save, 1) };
+  const spareText = sweepers.length
+    ? 'Spare cash moves to ' + sweepers.map((x) => x.name || 'Savings').join(', ')
+    : 'Spare cash stays in wallet';
+  setText($('[data-spare]', w), spareText);
+  const savingsAndInvest = m.invest + m.save + m.pfEmployer;
+  const total = Math.max(m.inc, m.spend + m.debt + m.invest + m.save + m.pfEmployer, 1);
+  FLOW.share = {
+    debt: m.debt,
+    spend: m.spend,
+    wallet: Math.max(0, m.inc - m.debt - m.spend),
+    assets: savingsAndInvest,
+    total
+  };
   layoutLinks();
   FLOW.booted = true;
 }
@@ -131,15 +216,18 @@ function layoutLinks() {
   };
   const wallet = $('#wallet');
   const sh = FLOW.share;
-  ['income', 'spend', 'debt', 'assets'].forEach((z, i) => {
-    const income = i === 0;
-    const from = income ? pt($('#z-income'), 'r') : pt(wallet, 'r');
-    const to = income ? pt(wallet, 'l') : pt($('#z-' + z), 'l');
-    const dx = (to[0] - from[0]) / 2;
-    const d = 'M' + from[0] + ' ' + from[1] + 'C' + (from[0] + dx) + ' ' + from[1] + ' ' + (to[0] - dx) + ' ' + to[1] + ' ' + to[0] + ' ' + to[1];
-    const share = income ? 1 : sh[z] / sh.total;
-    const wdt = clamp(1.5 + share * 5, 1.5, 4);
-    FLOW.links[i].querySelectorAll('path').forEach((p) => { p.setAttribute('d', d); p.style.strokeWidth = wdt; });
+  const routes = [
+    { from: pt($('#z-income'), 'r'), to: pt($('#z-debt'), 'l'), share: sh.debt / sh.total },
+    { from: pt($('#z-income'), 'r'), to: pt($('#z-spend'), 'l'), share: sh.spend / sh.total },
+    { from: pt($('#z-income'), 'r'), to: pt(wallet, 'l'), share: sh.wallet / sh.total },
+    { from: pt(wallet, 'r'), to: pt($('#z-assets'), 'l'), share: sh.assets / sh.total }
+  ];
+  routes.forEach((route, i) => {
+    const [x0, y0] = route.from, [x1, y1] = route.to;
+    const dx = (x1 - x0) / 2;
+    const d = 'M' + x0 + ' ' + y0 + 'C' + (x0 + dx) + ' ' + y0 + ' ' + (x1 - dx) + ' ' + y1 + ' ' + x1 + ' ' + y1;
+    const width = clamp(1.5 + route.share * 5, 1.5, 4);
+    FLOW.links[i].querySelectorAll('path').forEach((p) => { p.setAttribute('d', d); p.style.strokeWidth = width; });
   });
 }
 
@@ -151,14 +239,17 @@ function addItem(tpl) {
 }
 
 function openQuickAdd(zone) {
-  const sections = zone === 'assets' ? [['Savings', 'savings'], ['Investments', 'invest']] : [[ZONES[zone].label, zone]];
+  const sections = zone === 'assets'
+    ? [['Savings', 'savings'], ['Investments', 'invest'], ['Provident fund', 'pf']]
+    : [[ZONES[zone].label, zone]];
   const body = node('<div></div>');
   body.append(node('<div class="sh-h"><h2 class="title" style="flex:1">Add to ' + ZONES[zone].label.toLowerCase() + '</h2></div>'));
   for (const [label, key] of sections) {
     if (sections.length > 1) body.append(node('<div class="micro" style="margin:8px 0 10px">' + label + '</div>'));
     const grid = node('<div class="tpl-grid"></div>');
     for (const tpl of TEMPLATES[key]) {
-      const b = node('<button type="button" class="tpl" data-type="' + tpl.type + '">' + ico(tpl.type) + '<span>' + esc(tpl.name) + '</span></button>');
+      const b = node('<button type="button" class="tpl" data-type="' + tpl.type + '">' +
+        ico(tpl.type) + '<span>' + esc(tpl.name) + '</span></button>');
       b.addEventListener('click', () => addItem(tpl));
       grid.append(b);
     }
@@ -243,9 +334,12 @@ function bindFlow() {
     g.rects.forEach((r, i) => { if (i !== g.idx && r.top + r.h / 2 < center) to++; });
     if (to === g.to) return;
     g.to = to;
+    // Siblings between the old and new slot slide one step to make room for the dragged row.
     g.sibs.forEach((c, i) => {
       if (c === g.rw) return;
-      const shift = g.idx < to && i > g.idx && i <= to ? -h : g.idx > to && i >= to && i < g.idx ? h : 0;
+      let shift = 0;
+      if (g.idx < to && i > g.idx && i <= to) shift = -h;
+      else if (g.idx > to && i >= to && i < g.idx) shift = h;
       c.style.transform = shift ? 'translateY(' + shift + 'px)' : '';
     });
   };
@@ -265,7 +359,11 @@ function bindFlow() {
       flush();
     }
     const off = dy - (to - idx) * h;
-    if (!reduceMotion() && rw.animate) rw.animate([{ transform: 'translateY(' + off + 'px)' }, { transform: 'none' }], { duration: 220, easing: 'cubic-bezier(.34,1.4,.64,1)' });
+    if (!reduceMotion() && rw.animate) {
+      rw.animate(
+        [{ transform: 'translateY(' + off + 'px)' }, { transform: 'none' }],
+        { duration: 220, easing: 'cubic-bezier(.34,1.4,.64,1)' });
+    }
     haptic(6);
   };
 
@@ -287,10 +385,19 @@ function bindFlow() {
     if (!g.mode && Math.hypot(dx, dy) > 8) {
       clearTimeout(g.lp);
       g.moved = true;
-      if (g.touch && Math.abs(dx) > Math.abs(dy)) { g.mode = 'swipe'; g.rw.setPointerCapture(g.pid); g.base = FLOW.openRow === g.rw ? -80 : 0; }
-      else g.mode = 'scroll';
+      const canSwipe = g.touch && Math.abs(dx) > Math.abs(dy);
+      if (canSwipe) {
+        g.mode = 'swipe';
+        g.rw.setPointerCapture(g.pid);
+        g.base = FLOW.openRow === g.rw ? -80 : 0;
+      } else {
+        g.mode = 'scroll';
+      }
     }
-    if (g.mode === 'swipe') g.rw.querySelector('.row').style.transform = 'translateX(' + clamp(g.base + dx, -96, 0) + 'px)';
+    if (g.mode === 'swipe') {
+      g.swipeX = clamp(g.base + dx, -96, 0);
+      g.rw.querySelector('.row').style.transform = 'translateX(' + g.swipeX + 'px)';
+    }
   });
 
   const up = (e) => {
@@ -298,10 +405,11 @@ function bindFlow() {
     clearTimeout(g.lp);
     if (g.mode === 'drag') endDrag();
     else if (g.mode === 'swipe') {
+      // Snap open past 40px of travel, otherwise close.
       const row = g.rw.querySelector('.row');
-      const x = (parseFloat(row.style.transform.replace(/[^\d.\-]/g, '')) || 0);
-      row.style.transform = x < -40 ? 'translateX(-80px)' : '';
-      FLOW.openRow = x < -40 ? g.rw : null;
+      const opened = g.swipeX < -40;
+      row.style.transform = opened ? 'translateX(-80px)' : '';
+      FLOW.openRow = opened ? g.rw : null;
     }
     if (g.moved || g.mode === 'drag') { FLOW.noClick = true; setTimeout(() => { FLOW.noClick = false; }, 0); }
     g = null;

@@ -39,7 +39,11 @@ function renderHero(instant) {
   for (let i = 0; i <= hz; i++) { if (nw[i] < lo) lo = nw[i]; if (nw[i] > hi) hi = nw[i]; }
   const span = hi - lo || 1;
   const pts = [];
-  for (let i = 0; i <= hz; i++) pts.push((i ? 'L' : 'M') + ((i / hz) * 100).toFixed(2) + ' ' + (37 - ((nw[i] - lo) / span) * 34).toFixed(2));
+  for (let i = 0; i <= hz; i++) {
+    const x = ((i / hz) * 100).toFixed(2);
+    const y = (37 - ((nw[i] - lo) / span) * 34).toFixed(2);
+    pts.push((i ? 'L' : 'M') + x + ' ' + y);
+  }
   const line = pts.join('');
   $('#sparkL').setAttribute('d', line);
   $('#sparkA').setAttribute('d', line + 'L100 40L0 40Z');
@@ -55,7 +59,11 @@ function render(instant) {
 function buildTabs() {
   const tabs = $('#tabs');
   const defs = [['flow', 'Flow', 'flow'], ['future', 'Future', 'chart']];
-  tabs.replaceChildren(...defs.map(([k, l, i]) => node('<button type="button" class="tab" role="tab" id="tab-' + k + '" aria-controls="v-' + k + '" data-tab="' + k + '">' + ico(i) + '<span>' + l + '</span></button>')));
+  const tabButton = ([key, label, iconName]) => node(
+    '<button type="button" class="tab" role="tab" id="tab-' + key + '" aria-controls="v-' + key + '" data-tab="' + key + '">' +
+      ico(iconName) + '<span>' + label + '</span>' +
+    '</button>');
+  tabs.replaceChildren(...defs.map(tabButton));
   tabs.addEventListener('click', (e) => { const b = e.target.closest('.tab'); if (b) setTab(b.dataset.tab); });
   tabs.addEventListener('keydown', (e) => {
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { setTab(S.ui.tab === 'flow' ? 'future' : 'flow'); $('#tab-' + S.ui.tab).focus(); }
@@ -80,19 +88,27 @@ function hideScrubSafe() { if (CH.scrub >= 0) hideScrub(); }
 /* Settings */
 function openSettings() {
   const body = node('<div class="stack"><div class="sh-h"><h2 class="title">Settings</h2></div></div>');
-  const group = (label, el) => { const g = node('<div class="field"><span class="micro"></span></div>'); $('span', g).textContent = label; g.append(el); body.append(g); };
-  group('Theme', segment([['system', 'System'], ['dark', 'Dark'], ['light', 'Light']], () => S.ui.theme, (v) => { S.ui.theme = v; applyTheme(); }, 'Theme'));
-  group('Amount format', segment([['short', 'Short ₹1.2L'], ['full', 'Full ₹1,20,000']], () => S.ui.fmt, (v) => { S.ui.fmt = v; }, 'Amount format'));
-  group('Default horizon', segment(HZ.map(([v, l]) => [v, l]), () => S.ui.horizon, (v) => { S.ui.horizon = v; drawHorizon(); }, 'Default horizon'));
+  const group = (label, el) => {
+    const field = node('<div class="field"><span class="micro"></span></div>');
+    $('span', field).textContent = label;
+    field.append(el);
+    body.append(field);
+  };
+  group('Theme', segment([['system', 'System'], ['dark', 'Dark'], ['light', 'Light']],
+    () => S.ui.theme, (v) => { S.ui.theme = v; applyTheme(); }, 'Theme'));
+  group('Amount format', segment([['short', 'Short ₹85k'], ['full', 'Full ₹85,000']],
+    () => S.ui.fmt, (v) => { S.ui.fmt = v; }, 'Amount format'));
+  group('Default horizon', segment(HZ, () => S.ui.horizon, (v) => { S.ui.horizon = v; drawHorizon(); }, 'Default horizon'));
 
-  const copy = node('<button type="button" class="pill block">' + ico('copy').replace('class="ico"', 'class="ico" width="18" height="18"') + '<span>Copy my data</span></button>');
+  const copy = node('<button type="button" class="pill block">' +
+    icoSmall('copy') + '<span>Copy my data</span></button>');
   copy.addEventListener('click', copyData);
   const ta = node('<textarea placeholder="Paste exported data here" aria-label="Paste data to import" spellcheck="false"></textarea>');
   const imp = node('<button type="button" class="pill block">Paste to import</button>');
   imp.addEventListener('click', () => importData(ta.value));
-  const g = node('<div class="field"><span class="micro">Backup</span></div>');
-  g.append(copy, ta, imp);
-  body.append(g);
+  const backup = node('<div class="field"><span class="micro">Backup</span></div>');
+  backup.append(copy, ta, imp);
+  body.append(backup);
 
   const reset = node('<button type="button" class="pill block danger">Reset everything</button>');
   reset.addEventListener('click', resetAll);
@@ -114,8 +130,11 @@ function copyData() {
     t.remove();
     toast(ok ? 'Copied to clipboard' : 'Copy blocked by this browser');
   };
-  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(() => toast('Copied to clipboard'), fallback);
-  else fallback();
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(() => toast('Copied to clipboard'), fallback);
+  } else {
+    fallback();
+  }
 }
 
 function importData(text) {
@@ -148,15 +167,31 @@ function onUndo() {
 /* First run */
 function showWelcome() {
   if ($('#welcome')) return;
-  const opts = [['salaried', 'Salaried', 'Monthly salary, rent, an emergency fund and a SIP.'], ['homeloan', 'Salaried + home loan', 'Salary with a bonus, a home loan and a prepayment planned.'], ['freelancer', 'Freelancer', 'Variable income with a lean set of spends.'], ['blank', 'Start blank', 'Build your own map from scratch.']];
-  const w = node('<div class="welcome" id="welcome" role="dialog" aria-modal="true" aria-label="Welcome"><div class="w-in"><span class="brand" style="display:flex;gap:8px;align-items:center;color:var(--mint)">' + ico('flow') + '<span class="micro">FYITrack</span></span><h1>Where does your money go?</h1><p class="sentence" style="margin:0">Pick a starting point. You will see your next five years in under a minute.</p><div class="w-grid"></div><button type="button" class="link" data-sample>Try sample data</button></div></div>');
+  const options = [
+    ['salaried', 'Salaried', 'Monthly salary, rent, an emergency fund and a SIP.'],
+    ['homeloan', 'Salaried + home loan', 'Salary with a bonus, a home loan and a prepayment planned.'],
+    ['freelancer', 'Freelancer', 'Variable income with a lean set of spends.'],
+    ['blank', 'Start blank', 'Build your own map from scratch.']
+  ];
+  const w = node(
+    '<div class="welcome" id="welcome" role="dialog" aria-modal="true" aria-label="Welcome">' +
+      '<div class="w-in">' +
+        '<span class="brand" style="display:flex;gap:8px;align-items:center;color:var(--mint)">' +
+          ico('flow') + '<span class="micro">FYITrack</span>' +
+        '</span>' +
+        '<h1>Where does your money go?</h1>' +
+        '<p class="sentence" style="margin:0">Pick a starting point. You will see your next five years in under a minute.</p>' +
+        '<div class="w-grid"></div>' +
+        '<button type="button" class="link" data-sample>Try sample data</button>' +
+      '</div>' +
+    '</div>');
   const grid = $('.w-grid', w);
-  for (const [k, t, d] of opts) {
-    const b = node('<button type="button" class="w-card"><b></b><span class="cap"></span></button>');
-    $('b', b).textContent = t;
-    $('.cap', b).textContent = d;
-    b.addEventListener('click', () => choosePreset(k));
-    grid.append(b);
+  for (const [key, title, desc] of options) {
+    const card = node('<button type="button" class="w-card"><b></b><span class="cap"></span></button>');
+    $('b', card).textContent = title;
+    $('.cap', card).textContent = desc;
+    card.addEventListener('click', () => choosePreset(key));
+    grid.append(card);
   }
   $('[data-sample]', w).addEventListener('click', () => choosePreset('salaried'));
   $('#layer').append(w);
@@ -199,7 +234,8 @@ function startCoach() {
     if (bubble) bubble.remove();
     const target = steps[i][0]();
     if (!target) return finish();
-    bubble = node('<div class="coach" role="status"><div></div><button type="button">' + (i === steps.length - 1 ? 'Got it' : 'Next') + '</button></div>');
+    const buttonLabel = i === steps.length - 1 ? 'Got it' : 'Next';
+    bubble = node('<div class="coach" role="status"><div></div><button type="button">' + buttonLabel + '</button></div>');
     $('div', bubble).textContent = steps[i][1];
     $('button', bubble).addEventListener('click', () => { i++; i < steps.length ? show() : finish(); });
     $('#layer').append(bubble);

@@ -7,37 +7,76 @@ const SDEF = {
   inv: { label: 'Investments', k: '--violet', ds: 'dashed' },
   cash: { label: 'Wallet cash', k: '--tx3', ds: 'dotted' }
 };
-const CH = { w: 0, h: 260, padL: 4, padR: 8, top: 22, bot: 26, hz: 60, min: 0, max: 1, ghost: null, active: null, drawn: false, scrub: -1, tipW: 160 };
-const NS = 'http://www.w3.org/2000/svg';
+/** Chart state: CH.w is the measured width; min/max are the visible value range; scrub is the hovered month. */
+const CH = {
+  w: 0, h: 260, padL: 4, padR: 8, top: 22, bot: 26, hz: 60,
+  min: 0, max: 1, ghost: null, active: null, drawn: false, scrub: -1, tipW: 160
+};
 const cx = (i) => CH.padL + (i / CH.hz) * (CH.w - CH.padL - CH.padR);
 const cy = (v) => CH.top + ((CH.max - v) / (CH.max - CH.min)) * (CH.h - CH.top - CH.bot);
 
 function buildFuture() {
   const keys = Object.keys(SDEF);
+  const linePaths = keys.map((k) => '<path class="ln l-' + k + '" id="ln-' + k + '"></path>').join('');
+  const dots = keys.map((k) =>
+    '<circle class="dot" id="dot-' + k + '" r="5" visibility="hidden" fill="var(' + SDEF[k].k + ')"></circle>').join('');
+  const tipRows = keys.map((k) =>
+    '<div class="r" data-k="' + k + '" style="--k:var(' + SDEF[k].k + ')">' +
+      '<span><i></i>' + SDEF[k].label + '</span><b class="num"></b></div>').join('');
+  const toggles = keys.map((k) =>
+    '<button type="button" class="tg" data-k="' + k + '" style="--k:var(' + SDEF[k].k + ');--ds:' + SDEF[k].ds + '">' +
+      '<i></i>' + SDEF[k].label + '</button>').join('');
+
+  const chart =
+    '<div class="chart-wrap" id="chart">' +
+      '<svg id="svg" role="img" aria-label="Projection chart">' +
+        '<g id="danger"><path class="danger"></path></g>' +
+        '<g id="lines"><path class="ln l-ghost" id="ghost"></path>' + linePaths + '</g>' +
+        '<line class="cursor" id="cursor" visibility="hidden"></line>' +
+        '<g id="dots">' + dots + '</g>' +
+        '<text class="ax" id="ymax"></text><text class="ax" id="ymin"></text>' +
+        '<text class="ax" id="xa" text-anchor="start"></text><text class="ax" id="xb" text-anchor="end"></text>' +
+      '</svg>' +
+      '<div class="tip" id="tip"><div class="d"></div>' + tipRows + '</div>' +
+    '</div>';
+
+  const footer =
+    '<div class="chart-foot">' +
+      '<span class="cap">Drag a pin to move it. Tap to edit.</span>' +
+      '<button type="button" class="pill primary" id="planBtn">' + ico('pin') + '<span>Plan a big payment</span></button>' +
+    '</div>';
+
+  const side =
+    '<div class="future-side">' +
+      '<section class="card impact" id="impact">' +
+        '<div class="micro" id="impHead">Big payment impact</div>' +
+        '<p class="cap" id="impEmpty" style="margin:8px 0 0">' +
+          'Plan a big payment to see how much interest you could save and how much sooner you are debt free.</p>' +
+        '<div id="impBody">' +
+          '<div class="kv"><span class="cap">Interest saved</span><b class="num pos" id="impSaved"></b></div>' +
+          '<div class="kv"><span class="cap">Debt-free date</span><b class="num" id="impFree"></b></div>' +
+          '<div class="kv"><span class="cap">Wallet low point</span><b class="num" id="impLow"></b></div>' +
+        '</div>' +
+      '</section>' +
+      '<div class="kpis">' +
+        '<div class="card kpi"><span class="micro">Left over / month</span><b class="num" id="kLeft"></b></div>' +
+        '<div class="card kpi"><span class="micro">Debt-free</span><b class="num" id="kFree"></b></div>' +
+        '<div class="card kpi"><span class="micro">Total interest</span><b class="num" id="kInt"></b></div>' +
+      '</div>' +
+      '<button type="button" class="link" id="detailsBtn">Details</button>' +
+    '</div>';
+
   $('#v-future').innerHTML =
     '<div class="insight" id="insight"><span id="insightIco"></span><span id="insightTx"></span></div>' +
-    '<div class="future-grid"><div><section class="card chart-card">' +
-    '<div class="chart-wrap" id="chart"><svg id="svg" role="img" aria-label="Projection chart"><g id="danger"><path class="danger"></path></g><g id="lines"><path class="ln l-ghost" id="ghost"></path>' +
-    keys.map((k) => '<path class="ln l-' + k + '" id="ln-' + k + '"></path>').join('') +
-    '</g><line class="cursor" id="cursor" visibility="hidden"></line><g id="dots">' +
-    keys.map((k) => '<circle class="dot" id="dot-' + k + '" r="5" visibility="hidden" fill="var(' + SDEF[k].k + ')"></circle>').join('') +
-    '</g><text class="ax" id="ymax"></text><text class="ax" id="ymin"></text><text class="ax" id="xa" text-anchor="start"></text><text class="ax" id="xb" text-anchor="end"></text></svg>' +
-    '<div class="tip" id="tip"><div class="d"></div>' +
-    keys.map((k) => '<div class="r" data-k="' + k + '" style="--k:var(' + SDEF[k].k + ')"><span><i></i>' + SDEF[k].label + '</span><b class="num"></b></div>').join('') + '</div></div>' +
-    '<div class="toggles" id="toggles" role="group" aria-label="Chart lines">' +
-    keys.map((k) => '<button type="button" class="tg" data-k="' + k + '" style="--k:var(' + SDEF[k].k + ');--ds:' + SDEF[k].ds + '"><i></i>' + SDEF[k].label + '</button>').join('') + '</div>' +
-    '<div style="position:relative"><div class="rail" id="rail" aria-label="Big payment pins"></div></div>' +
-    '<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:8px"><span class="cap">Drag a pin to move it. Tap to edit.</span><button type="button" class="pill primary" id="planBtn">' + ico('pin') + '<span>Plan a big payment</span></button></div>' +
-    '<p class="vh" id="chartSum"></p></section></div>' +
-    '<div class="future-side"><section class="card impact" id="impact"><div class="micro" id="impHead">Big payment impact</div>' +
-    '<p class="cap" id="impEmpty" style="margin:8px 0 0">Plan a big payment to see how much interest you could save and how much sooner you are debt free.</p>' +
-    '<div id="impBody"><div class="kv"><span class="cap">Interest saved</span><b class="num pos" id="impSaved"></b></div>' +
-    '<div class="kv"><span class="cap">Debt-free date</span><b class="num" id="impFree"></b></div>' +
-    '<div class="kv"><span class="cap">Wallet low point</span><b class="num" id="impLow"></b></div></div></section>' +
-    '<div class="kpis"><div class="card kpi"><span class="micro">Left over / month</span><b class="num" id="kLeft"></b></div>' +
-    '<div class="card kpi"><span class="micro">Debt-free</span><b class="num" id="kFree"></b></div>' +
-    '<div class="card kpi"><span class="micro">Total interest</span><b class="num" id="kInt"></b></div></div>' +
-    '<button type="button" class="link" id="detailsBtn">Details</button></div></div>';
+    '<div class="future-grid">' +
+      '<div><section class="card chart-card">' + chart +
+        '<div class="toggles" id="toggles" role="group" aria-label="Chart lines">' + toggles + '</div>' +
+        '<div style="position:relative"><div class="rail" id="rail" aria-label="Big payment pins"></div></div>' +
+        footer +
+        '<p class="vh" id="chartSum"></p>' +
+      '</section></div>' +
+      side +
+    '</div>';
 
   const svg = $('#svg');
   new ResizeObserver(() => { CH.w = $('#chart').clientWidth; if (S.ui.tab === 'future') changed(true); }).observe($('#chart'));
@@ -87,9 +126,11 @@ function insightFor(m) {
   const debts = S.items.filter((x) => x.type === 'debt' && x.balance > 0.5);
   if (SIM.dry !== null) return { warn: true, text: 'Your wallet runs dry in ' + monthLabel(SIM.dry) + '.' };
   if (debts.length) {
-    const big = debts.reduce((a, b) => (b.balance > a.balance ? b : a));
-    const trial = { wallet: S.wallet, items: S.items.map((x) => (x === big ? Object.assign({}, x, { extra: x.extra.concat([{ m: 12, amt: 50000 }]) }) : x)) };
-    const saved = SIM.interest - simulate(trial, MAX_MONTHS).interest;
+    const biggest = debts.reduce((a, b) => (b.balance > a.balance ? b : a));
+    // Re-run the plan with a trial ₹50,000 payment on the biggest debt to estimate the saving.
+    const withPayment = S.items.map((x) =>
+      (x === biggest ? Object.assign({}, x, { extra: x.extra.concat([{ m: 12, amt: 50000 }]) }) : x));
+    const saved = SIM.interest - simulate({ wallet: S.wallet, items: withPayment }, MAX_MONTHS).interest;
     if (saved >= 1) return { text: 'A ₹50,000 payment in ' + monthLabel(12) + ' would save about ' + money(saved) + ' interest.' };
   }
   if (m.inc > 0) return { text: 'You keep ₹' + Math.max(0, Math.round((m.left / m.inc) * 100)) + ' of every ₹100 you earn.' };
@@ -126,13 +167,19 @@ function renderFuture(m) {
   }
   $('#ghost').setAttribute('d', CH.ghost ? path(CH.ghost) : '');
 
-  const runs = [];
-  for (let i = 1, s = -1; i <= hz + 1; i++) {
-    const neg = i <= hz && SIM.cash[i] < 0;
-    if (neg && s < 0) s = i;
-    if (!neg && s >= 0) { runs.push(['M' + cx(Math.max(0, s - 0.5)).toFixed(1) + ' ' + CH.top + 'H' + cx(Math.min(hz, i - 0.5)).toFixed(1) + 'V' + (CH.h - CH.bot) + 'H' + cx(Math.max(0, s - 0.5)).toFixed(1) + 'Z']); s = -1; }
+  // Shade every stretch of months where wallet cash is negative.
+  const dangerRuns = [];
+  for (let i = 1, start = -1; i <= hz + 1; i++) {
+    const negative = i <= hz && SIM.cash[i] < 0;
+    if (negative && start < 0) start = i;
+    if (!negative && start >= 0) {
+      const x0 = cx(Math.max(0, start - 0.5)).toFixed(1);
+      const x1 = cx(Math.min(hz, i - 0.5)).toFixed(1);
+      dangerRuns.push('M' + x0 + ' ' + CH.top + 'H' + x1 + 'V' + (CH.h - CH.bot) + 'H' + x0 + 'Z');
+      start = -1;
+    }
   }
-  $('#danger path').setAttribute('d', runs.join(''));
+  $('#danger path').setAttribute('d', dangerRuns.join(''));
 
   const ymax = $('#ymax'), ymin = $('#ymin'), xa = $('#xa'), xb = $('#xb');
   ymax.setAttribute('x', CH.padL); ymax.setAttribute('y', CH.top - 8); setText(ymax, money(hi));
@@ -178,7 +225,10 @@ function renderPins() {
     const x = cx(Math.min(p.m, CH.hz));
     el.style.transform = 'translateX(' + x.toFixed(1) + 'px)';
     setText(el, money(p.amt));
-    el.setAttribute('aria-label', (it.name || 'Debt') + ' big payment of ' + full(p.amt) + ' in ' + monthLabel(p.m) + (beyond ? ' (after this horizon)' : '') + '. Tap to edit, drag to move.');
+    const horizonNote = beyond ? ' (after this horizon)' : '';
+    el.setAttribute('aria-label',
+      (it.name || 'Debt') + ' big payment of ' + full(p.amt) + ' in ' + monthLabel(p.m) + horizonNote +
+      '. Tap to edit, drag to move.');
   });
   $$('.pin', rail).forEach((el) => { if (!seen.has(el.dataset.key)) el.remove(); });
 }
@@ -192,7 +242,9 @@ function renderImpact() {
   const imp = a ? pinImpact(S, SIM, a.id, a.i) : pinImpact(S, SIM, null, null);
   setText($('#impHead'), a ? 'Impact of this payment' : 'Impact of all big payments');
   setText($('#impSaved'), money(imp.saved));
-  setText($('#impFree'), SIM.debtFree === null ? 'Beyond 20 yrs' : monthLabel(SIM.debtFree) + (imp.monthsEarlier > 0 ? ' · ' + imp.monthsEarlier + ' mo earlier' : ''));
+  const earlier = imp.monthsEarlier > 0 ? ' · ' + imp.monthsEarlier + ' mo earlier' : '';
+  const debtFreeText = SIM.debtFree === null ? 'Beyond 20 yrs' : monthLabel(SIM.debtFree) + earlier;
+  setText($('#impFree'), debtFreeText);
   const low = $('#impLow');
   setText(low, money(SIM.low));
   low.className = 'num ' + (SIM.low < 0 ? 'neg' : '');
@@ -204,7 +256,12 @@ function bindScrub(chart) {
     const r = chart.getBoundingClientRect();
     return clamp(Math.round(((e.clientX - r.left - CH.padL) / (CH.w - CH.padL - CH.padR)) * CH.hz), 0, CH.hz);
   };
-  chart.addEventListener('pointerdown', (e) => { down = true; if (e.pointerType !== 'mouse') chart.setPointerCapture(e.pointerId); CH.tipW = $('#tip').offsetWidth || 160; setScrub(idxAt(e)); });
+  chart.addEventListener('pointerdown', (e) => {
+    down = true;
+    if (e.pointerType !== 'mouse') chart.setPointerCapture(e.pointerId);
+    CH.tipW = $('#tip').offsetWidth || 160;
+    setScrub(idxAt(e));
+  });
   chart.addEventListener('pointermove', (e) => { if (down || e.pointerType === 'mouse') setScrub(idxAt(e)); });
   const end = (e) => { down = false; if (e.pointerType !== 'mouse') hideScrub(); };
   chart.addEventListener('pointerup', end);
@@ -281,8 +338,16 @@ function bindPins(rail) {
     if (!el) return;
     const it = itemById(el.dataset.id), p = it && it.extra[el.dataset.i];
     if (!p) return;
-    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); p.m = clamp(p.m + (e.key === 'ArrowLeft' ? -1 : 1), 1, CH.hz); CH.active = { id: it.id, i: Number(el.dataset.i) }; changed(true); }
-    else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openPop({ el, it, p, i: Number(el.dataset.i) }); }
+    const index = Number(el.dataset.i);
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      e.preventDefault();
+      p.m = clamp(p.m + (e.key === 'ArrowLeft' ? -1 : 1), 1, CH.hz);
+      CH.active = { id: it.id, i: index };
+      changed(true);
+    } else if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      openPop({ el, it, p, i: index });
+    }
   });
 }
 
@@ -290,11 +355,24 @@ function closePop() { const p = $('#pop'); if (p) p.remove(); }
 
 function openPop(d) {
   closePop();
-  const pop = node('<div class="pop" id="pop"><div class="input"><span class="pre">₹</span><input inputmode="decimal" aria-label="Payment amount" autocomplete="off"></div><button type="button" class="icon-btn" aria-label="Remove payment">' + ico('trash') + '</button></div>');
+  const pop = node(
+    '<div class="pop" id="pop">' +
+      '<div class="input"><span class="pre">₹</span>' +
+        '<input inputmode="decimal" aria-label="Payment amount" autocomplete="off"></div>' +
+      '<button type="button" class="icon-btn" aria-label="Remove payment">' + ico('trash') + '</button>' +
+    '</div>');
   const input = $('input', pop);
   input.value = d.p.amt ? String(d.p.amt) : '';
-  input.addEventListener('input', () => { d.p.amt = Math.max(0, parseNum(input.value)); changed(true); });
-  $('.icon-btn', pop).addEventListener('click', () => { const i = d.it.extra.indexOf(d.p); if (i > -1) d.it.extra.splice(i, 1); closePop(); changed(true); });
+  input.addEventListener('input', () => {
+    d.p.amt = Math.max(0, parseNum(input.value));
+    changed(true);
+  });
+  $('.icon-btn', pop).addEventListener('click', () => {
+    const i = d.it.extra.indexOf(d.p);
+    if (i > -1) d.it.extra.splice(i, 1);
+    closePop();
+    changed(true);
+  });
   const rail = $('#rail');
   rail.parentElement.append(pop);
   const x = cx(Math.min(d.p.m, CH.hz));
@@ -302,17 +380,35 @@ function openPop(d) {
   pop.style.bottom = '52px';
   input.focus();
   input.select();
-  const off = (e) => { if (!pop.contains(e.target)) { closePop(); document.removeEventListener('pointerdown', off, true); } };
-  document.addEventListener('pointerdown', off, true);
-  pop.addEventListener('keydown', (e) => { if (e.key === 'Escape' || e.key === 'Enter') { e.stopPropagation(); closePop(); } });
+  const onOutsidePointer = (e) => {
+    if (!pop.contains(e.target)) {
+      closePop();
+      document.removeEventListener('pointerdown', onOutsidePointer, true);
+    }
+  };
+  document.addEventListener('pointerdown', onOutsidePointer, true);
+  pop.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' || e.key === 'Enter') { e.stopPropagation(); closePop(); }
+  });
 }
 
 function openDetails() {
-  const m = monthly(S), hz = S.ui.horizon, at = (k) => SIM[k][hz];
+  const m = monthly(S), hz = S.ui.horizon;
+  const at = (k) => SIM[k][hz];
+  const label = monthLabel(hz);
   const rows = [
-    ['Money in each month', m.inc], ['Spends', m.spend], ['Debt payments', m.debt], ['Investing', m.invest], ['Saving', m.save], ['Buffer', m.buffer],
+    ['Money in each month', m.inc],
+    ['Spends', m.spend],
+    ['Debt payments', m.debt],
+    ['Investing', m.invest],
+    ['Saving', m.save],
+    ['PF from employer', m.pfEmployer],
+    ['Buffer', m.buffer],
     ['Left over each month', m.left],
-    ['Savings in ' + monthLabel(hz), at('sav')], ['Investments in ' + monthLabel(hz), at('inv')], ['Debt in ' + monthLabel(hz), at('debt')], ['Wallet cash in ' + monthLabel(hz), at('cash')]
+    ['Savings in ' + label, at('sav')],
+    ['Investments in ' + label, at('inv')],
+    ['Debt in ' + label, at('debt')],
+    ['Wallet cash in ' + label, at('cash')]
   ];
   const body = node('<div><div class="sh-h"><h2 class="title">Details</h2></div></div>');
   for (const [k, v] of rows) {

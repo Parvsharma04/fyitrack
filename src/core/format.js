@@ -10,13 +10,14 @@ function groupIN(n) {
 
 function trimDec(x) { return x.toFixed(1).replace(/\.0$/, ''); }
 
-/** Indian grouping. short: ₹1.2Cr / ₹1.2L, otherwise full digits. Negatives use a true minus. */
+/** Indian grouping. short: ₹85k / ₹1.2L / ₹1.2Cr, otherwise full digits. Negatives use a true minus. */
 function inr(n, short) {
   n = num(n);
   const a = Math.abs(n);
   let s;
   if (short && a >= 1e7) s = '₹' + trimDec(a / 1e7) + 'Cr';
   else if (short && a >= 1e5) s = '₹' + trimDec(a / 1e5) + 'L';
+  else if (short && a >= 1e3) s = '₹' + trimDec(a / 1e3) + 'k';
   else s = '₹' + groupIN(a);
   return n <= -0.5 ? '−' + s : s;
 }

@@ -21,7 +21,9 @@
 <script>
 try {
   var t = (JSON.parse(localStorage.getItem('mf3') || '{}').ui || {}).theme;
-  document.documentElement.dataset.theme = t === 'light' || (t !== 'dark' && matchMedia('(prefers-color-scheme: light)').matches) ? 'light' : 'dark';
+  var prefersLight = matchMedia('(prefers-color-scheme: light)').matches;
+  var light = t === 'light' || (t !== 'dark' && prefersLight);
+  document.documentElement.dataset.theme = light ? 'light' : 'dark';
 } catch (e) {}
 </script>
 <style>
@@ -42,7 +44,12 @@ try {
       <div class="seg" role="group" aria-label="Projection horizon" id="horizon"></div>
     </div>
     <svg class="spark" id="spark" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true">
-      <defs><linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--nw)" stop-opacity=".16"/><stop offset="1" stop-color="var(--nw)" stop-opacity="0"/></linearGradient></defs>
+      <defs>
+        <linearGradient id="sg" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="var(--nw)" stop-opacity=".16"/>
+          <stop offset="1" stop-color="var(--nw)" stop-opacity="0"/>
+        </linearGradient>
+      </defs>
       <path class="area" id="sparkA"></path><path id="sparkL"></path>
     </svg>
   </header>
@@ -60,7 +67,11 @@ try {
   </main>
 </div>
 <div class="scrim" id="scrim"></div>
-<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Editor"><div class="grab" id="grab"><i></i></div><div class="sh-body" id="shBody"></div><div class="sh-foot" id="shFoot"></div></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Editor">
+  <div class="grab" id="grab"><i></i></div>
+  <div class="sh-body" id="shBody"></div>
+  <div class="sh-foot" id="shFoot"></div>
+</div>
 <div id="toasts" role="status" aria-live="polite"></div>
 <div id="layer"></div>
 <script>

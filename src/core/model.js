@@ -25,6 +25,15 @@ function cleanItem(r) {
     balance: pos(r.balance),
     rate: clamp(num(r.rate), -50, 100),
     sweep: !!r.sweep,
+    pf: !!r.pf,
+    epsBalance: pos(r.epsBalance),
+    erBalance: pos(r.erBalance),
+    pfMode: r.pfMode === 'basic' || r.pfMode === 'manual' ? r.pfMode : null,
+    pfBasic: pos(r.pfBasic),
+    pfEmp: pos(r.pfEmp),
+    pfEpf: pos(r.pfEpf),
+    pfEps: pos(r.pfEps),
+    pfEdli: pos(r.pfEdli),
     extra: (Array.isArray(r.extra) ? r.extra : []).map(cleanPin)
   };
 }
@@ -119,6 +128,9 @@ const TEMPLATES = {
     t('asset', 'FD', { balance: 200000, rate: 7 }),
     t('asset', 'RD', { balance: 0, rate: 6.5, amount: 5000 }),
     t('asset', 'Gold', { balance: 100000, rate: 8 })
+  ],
+  pf: [
+    t('asset', 'Provident fund (EPF)', { balance: 0, rate: 8.25, pf: true })
   ],
   invest: [
     t('invest', 'SIP (equity)', { amount: 10000, rate: 12 }),

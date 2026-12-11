@@ -51,10 +51,11 @@
 #links { display: none; position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
 .flow.nolinks .dots { animation: none; }
 @media (min-width: 960px) {
-  .flow { display: grid; grid-template-columns: 1fr 1fr 1fr; column-gap: 88px; align-items: stretch; margin-top: 0; }
+  .flow { display: grid; grid-template-columns: repeat(4, 1fr); column-gap: 48px; align-items: stretch; margin-top: 0; }
   .conn { display: none; }
   #links { display: block; }
-  .col.c1, .col.c2 { justify-content: center; }
+  .col.c1, .col.c3, .col.c4 { justify-content: center; }
+  .col.c2 { justify-content: space-between; }
 }
 
 .wallet { padding: 20px; background: radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--mint) 20%, transparent), transparent 62%), var(--s1); }
@@ -86,7 +87,7 @@
 .l-inv { stroke: var(--violet); stroke-width: 2; stroke-dasharray: 6 2 1 2; }
 .l-cash { stroke: var(--tx3); stroke-width: 2; stroke-dasharray: 1 5; }
 .l-ghost { stroke: var(--nw); stroke-width: 2; stroke-dasharray: 3 5; opacity: .35; fill: none; }
-.danger { fill: var(--coral); opacity: .12; }
+svg .danger { fill: var(--coral); opacity: .12; }
 .cursor { stroke: var(--tx2); stroke-width: 1; }
 .dot { stroke: var(--bg); stroke-width: 2; }
 .ax { font-size: 12px; fill: var(--tx3); font-weight: 600; }
@@ -97,6 +98,7 @@
 .tip .r:first-of-type b { color: var(--tx); }
 .tip i { display: inline-block; width: 8px; height: 8px; border-radius: 9px; margin-right: 6px; background: var(--k); }
 .toggles { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.chart-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 8px; }
 .tg { min-height: 44px; padding: 0 14px; border-radius: 99px; background: var(--s3); color: var(--tx3); font-weight: 600; display: inline-flex; align-items: center; gap: 8px; }
 .tg i { width: 14px; height: 0; border-top: 3px solid var(--k); border-top-style: var(--ds, solid); }
 .tg[aria-pressed='true'] { color: var(--tx); box-shadow: inset 0 0 0 1.5px var(--k); }

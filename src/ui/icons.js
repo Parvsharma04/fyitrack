@@ -21,9 +21,15 @@ const ICONS = {
   down: 'M12 5v14M6 13l6 6 6-6',
   copy: 'M9 9h11v11H9zM5 15V4h11',
   alert: 'M12 4l9 16H3zM12 10v4M12 17h.01',
-  pin: 'M12 21v-6M8 4h8l-1 6 3 4H6l3-4z'
+  pin: 'M12 21v-6M8 4h8l-1 6 3 4H6l3-4z',
+  pencil: 'M4 20h4L19 9l-4-4L4 16zM14 6l4 4'
 };
 
 function ico(name, cls) {
   return '<svg class="ico' + (cls ? ' ' + cls : '') + '" viewBox="0 0 24 24" aria-hidden="true"><path d="' + ICONS[name] + '"/></svg>';
+}
+
+/** Same icon at 18px, used inside pill buttons. */
+function icoSmall(name) {
+  return ico(name).replace('class="ico"', 'class="ico" width="18" height="18"');
 }

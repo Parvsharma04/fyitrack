@@ -7,9 +7,10 @@ Private by design: everything lives in your browser's `localStorage`, works offl
 ## What's in v3
 
 - **Flow Map** replaces the freeform canvas. Income, Wallet, Spends, Debt and Assets are auto-laid-out, with animated links on desktop and short connectors on mobile.
-- **Two tabs**: *Flow* to build, *Future* to see and plan. A live net-worth hero (with horizon 1Y to 20Y and sparkline) stays on both.
+- **Two tabs**: *Flow* to build, *Future* to see and plan. A live net-worth hero (with horizon 1Y to 20Y and sparkline) stays on both, and the horizon also sets the projected balances on Flow's asset, investment and debt rows.
 - **No forms**: tap a row, edit one big number in a sheet (a drawer on desktop). Delete is instant with Undo.
 - **Future**: scrub the chart, see wallet danger zones, drag big-payment pins and watch interest saved and the debt-free date change.
+- **Provident fund (EPF)**: enter Basic + DA on your salary (or each employer part) and the app splits it into your 12% share, employer EPF (3.67%, earns interest), EPS pension (8.33%, no interest) and EDLI cover (0.5%). Track your passbook and pension balances under Assets; they follow the horizon toggle, so you can see projected EPF and pension at 1Y to 20Y.
 - **Templates, real dates** (Mar 2029, not month 27), first-run presets and coach marks.
 - Dark by default, light theme, reduced-motion support, keyboard alternatives to every drag.
 
@@ -31,7 +32,7 @@ The repository includes two GitHub Actions workflows:
 - **Deploy to GitHub Pages** runs on every push to `main` and publishes `dist/`.
 - **Create release** runs when a `v*` tag is pushed and attaches a distributable ZIP.
 
-Before the first deployment, open **Settings > Pages** in GitHub and set **Source** to **GitHub Actions**.
+Before the first deployment, open **Settings > Pages** in GitHub and set **Build and deployment > Source** to **GitHub Actions**. The site will remain unavailable with a deployment 404 until this setting is enabled.
 
 ```bash
 # Deploy the latest main branch
